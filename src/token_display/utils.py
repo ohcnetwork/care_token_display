@@ -21,3 +21,11 @@ def fmt_schedule_resource_name(obj: SchedulableResource) -> str:
 
 def fmt_token_number(token: Token) -> str:
     return f"{token.category.shorthand}-{token.number:03d}"
+
+
+def fmt_wait(minutes: int) -> str:
+    if minutes <= 0:
+        return "Next"
+    hours, minutes = divmod(minutes, 60)
+    parts = [f"{hours} h" if hours else None, f"{minutes} min" if minutes else None]
+    return " ".join(["About", *filter(None, parts)])

@@ -6,6 +6,17 @@ To use care_token_display in a project:
 import token_display
 ```
 
+## Waiting patients
+
+The board lists the next waiting tokens of each doctor or service with their
+expected wait. Set the default with the `SHOW_WAIT_TIMES` and
+`WAIT_TIMES_TOKENS_PER_RESOURCE` plugin settings.
+
+| Param                     | Default                   | Description                                                                                    |
+| ------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `wait_times`              | `SHOW_WAIT_TIMES` setting | `true` or `false`: show or hide the waiting patients on this display.                          |
+| `only_with_active_tokens` | `false`                   | `true` hides rooms and counters without tokens. The waiting patients of those rooms stay listed. |
+
 ## Audio announcements
 
 The display calls out new tokens with a chime followed by a pre-recorded voice

@@ -225,6 +225,161 @@
         margin: 0 0.5em;
       }
 
+      /* Waiting patients: beside the board in landscape, below it in
+         portrait, and on the whole screen when no room has a token. The text
+         shrinks with the number of lines so that every line stays visible. */
+      .tv-page.tv-with-wait {
+        display: flex;
+        gap: clamp(8px, 1.5vh, 24px);
+      }
+
+      .tv-with-wait .tv-display {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .tv-wait {
+        --line: min(5.6vmin, 3.1vw, calc((100vh - 10vmin) / var(--lines)));
+        flex: 0 0 31%;
+        display: flex;
+        flex-direction: column;
+        background: #1a2540;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .tv-wait-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1em;
+        background: #e8ff6b;
+        color: #1a2540;
+        font-weight: 700;
+        font-size: clamp(12px, 0.6vw + 8px, 22px);
+        line-height: normal;
+        white-space: nowrap;
+        padding: clamp(8px, 1.4vh, 18px) clamp(16px, 1.5vw, 40px);
+      }
+
+      .tv-wait-title {
+        text-transform: uppercase;
+      }
+
+      .tv-wait-updated {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tv-wait-lists {
+        display: grid;
+        align-content: start;
+        min-height: 0;
+      }
+
+      .tv-wait-list {
+        min-width: 0;
+        padding: calc(var(--line) * 0.25) clamp(16px, 1.5vw, 40px);
+        font-size: calc(var(--line) * 0.6);
+        line-height: var(--line);
+      }
+
+      .tv-wait-list:nth-child(even) {
+        background: #22335a;
+      }
+
+      .tv-wait-name {
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .tv-wait-token {
+        display: flex;
+        justify-content: space-between;
+        gap: 1em;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tv-wait-number {
+        color: #ffd23f;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .tv-wait-time {
+        color: rgba(255, 255, 255, 0.8);
+        font-weight: 600;
+      }
+
+      .tv-wait.tv-wait-only {
+        --line: min(9vmin, calc((100vh - 10vmin) / var(--lines-in-two-columns)));
+        flex: 1 1 auto;
+      }
+
+      @media (orientation: landscape) {
+        .tv-wait-only.tv-wait-many .tv-wait-lists {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .tv-wait-only .tv-wait-list:nth-child(4n) {
+          background: none;
+        }
+
+        .tv-wait-only .tv-wait-list:nth-child(4n + 3) {
+          background: #22335a;
+        }
+      }
+
+      @media (orientation: portrait) {
+        .tv-page.tv-with-wait {
+          flex-direction: column;
+        }
+
+        /* Many rooms: smaller rows make place for the waiting patients. */
+        .tv-with-wait .tv-row td {
+          padding-top: min(1.4vh, calc(5vh / var(--rooms)));
+          padding-bottom: min(1.4vh, calc(5vh / var(--rooms)));
+        }
+
+        .tv-with-wait .tv-room-badge {
+          height: min(10.8vmin, calc(40vh / var(--rooms)));
+          font-size: min(5.4vmin, calc(20vh / var(--rooms)));
+        }
+
+        .tv-with-wait .tv-token-number {
+          font-size: min(6.7vmin, calc(26vh / var(--rooms)));
+        }
+
+        .tv-with-wait .tv-doctor-name {
+          font-size: min(4.2vmin, calc(15vh / var(--rooms)));
+        }
+
+        .tv-wait {
+          --line: min(5vmin, calc(34vh / var(--lines-in-two-columns)));
+          flex: 0 0 auto;
+        }
+
+        .tv-display + .tv-wait-many .tv-wait-lists {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .tv-display + .tv-wait-many .tv-wait-list:nth-child(4n) {
+          background: none;
+        }
+
+        .tv-display + .tv-wait-many .tv-wait-list:nth-child(4n + 3) {
+          background: #22335a;
+        }
+
+        .tv-wait.tv-wait-only {
+          --line: min(9vmin, calc((100vh - 14vmin) / var(--lines)));
+        }
+      }
+
       .empty-screen {
         position: fixed;
         inset: 0;
@@ -233,8 +388,12 @@
     </style>
   </head>
   <body>
-    {% if sub_queues and item_count > 0 %}
-    <div class="tv-page">
+    {% if sub_queues or wait_times %}
+    <div
+      class="tv-page{% if wait_times %} tv-with-wait{% endif %}"
+      style="--rooms: {{ item_count }}"
+    >
+      {% if sub_queues %}
       <div class="tv-display">
         <table class="tv-table{% if counter_layout %} tv-counter{% endif %}">
           <thead>
@@ -275,6 +434,33 @@
           </tbody>
         </table>
       </div>
+      {% endif %}
+      {% if wait_times %}
+      <div
+        class="tv-wait{% if not sub_queues %} tv-wait-only{% endif %}{% if wait_times.lists|length > 1 %} tv-wait-many{% endif %}"
+        style="--lines: {{ wait_times.lines }}; --lines-in-two-columns: {{ wait_times.lines_in_two_columns }}"
+      >
+        <div class="tv-wait-header">
+          <span class="tv-wait-title">Waiting</span>
+          <span class="tv-wait-updated">Updated {{ wait_times.updated_at|date:"H:i" }}</span>
+        </div>
+        <div class="tv-wait-lists">
+          {% for waiting in wait_times.lists %}
+          <div class="tv-wait-list">
+            {% if wait_times.show_names %}
+            <div class="tv-wait-name">{{ waiting.resource_name }}</div>
+            {% endif %}
+            {% for token in waiting.tokens %}
+            <div class="tv-wait-token">
+              <span class="tv-wait-number">{{ token.number }}</span>
+              <span class="tv-wait-time">{{ token.wait }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
     </div>
     {% else %}
     <div class="empty-screen"></div>

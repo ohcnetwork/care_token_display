@@ -21,6 +21,7 @@ from token_display.utils import (
     fmt_schedule_resource_name,
     fmt_token_number,
 )
+from token_display.wait_times import get_wait_times
 
 TRUTHY_QUERY_VALUES = {"1", "true", "yes"}
 
@@ -31,9 +32,9 @@ TRUTHY_QUERY_VALUES = {"1", "true", "yes"}
 _VA_LANG_RE = re.compile(r"^[A-Za-z0-9_-]{1,16}$")
 
 
-def _parse_bool_query_param(value: str | None) -> bool:
+def _parse_bool_query_param(value: str | None, default: bool = False) -> bool:
     if value is None:
-        return False
+        return default
     return value.strip().lower() in TRUTHY_QUERY_VALUES
 
 
@@ -100,6 +101,12 @@ class SubQueuesTokenDisplayView(APIView):
         va_langs = va_lang_override if va_lang_override is not None else list(plugin_settings.VA_DEFAULT_LANG or [])
         sub_queues = self.get_sub_queue_objects(only_with_active_tokens=only_with_active_tokens)
         item_count = len(sub_queues)
+
+        show_wait_times = _parse_bool_query_param(
+            request.query_params.get("wait_times"), default=plugin_settings.SHOW_WAIT_TIMES
+        )
+        # Patients still wait when the active-tokens filter hides their rooms.
+        wait_times = get_wait_times(self.get_sub_queue_objects()) if show_wait_times else None
 
         # When every resource on the board is a non-practitioner (a healthcare
         # service or a physical location), the board represents service
@@ -173,5 +180,6 @@ class SubQueuesTokenDisplayView(APIView):
                 "only_with_active_tokens": only_with_active_tokens,
                 "announcement_payload": announcement_payload,
                 "counter_layout": counter_layout,
+                "wait_times": wait_times,
             }
         )

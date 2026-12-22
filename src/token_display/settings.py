@@ -106,6 +106,11 @@ DEFAULTS = {
     # sounds directory. Override via PLUGIN_CONFIGS or the `?va_lang=` query
     # parameter (comma-separated).
     "VA_DEFAULT_LANG": ["ml_IN", "en_IN"],
+    # List the waiting patients with their expected wait. Override per display
+    # with the `?wait_times=` query parameter.
+    "SHOW_WAIT_TIMES": True,
+    # Most waiting tokens to list for each doctor or service.
+    "WAIT_TIMES_TOKENS_PER_RESOURCE": 5,
 }
 
 plugin_settings = PluginSettings(
